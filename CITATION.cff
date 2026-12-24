@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: If you use cratersong, please cite it.
+title: cratersong
+version: 0.4.1
+date-released: 2026-12-24
+license: MIT
+authors:
+  - family-names: Ryan
+    given-names: Greg
+    affiliation: Durham University

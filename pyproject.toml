@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "cratersong"
+version = "0.4.1"
+description = "What a volcanic crater sounds like, and how deep its lava is."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "Greg Ryan" }]
+dependencies = ["numpy", "scipy"]
+
+[project.optional-dependencies]
+dev = ["pytest", "matplotlib", "tifffile"]
+tif = ["tifffile"]
+
+[project.scripts]
+cratersong = "cratersong.__main__:main"
+
+[tool.setuptools]
+packages = ["cratersong"]
+
+[tool.setuptools.package-data]
+cratersong = ["app.html", "shapes.npz"]

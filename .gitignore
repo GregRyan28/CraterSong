@@ -1,0 +1,10 @@
+__pycache__/
+*.egg-info/
+.pytest_cache/
+build/
+dist/
+*.so
+paper/hidden_recordings_full.npy
+examples/kilauea_2018/raw/
+examples/kilauea_2018/small/
+examples/kilauea_2018/*.zip

@@ -1,0 +1,56 @@
+<!DOCTYPE html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>cratersong</title>
+<style>
+:root{--bg:#15110f;--panel:#1f1916;--line:#3b302a;--ink:#f6efe8;--dim:#b9aa9d;--lava:#ff7a3c;--air:#6fb3e8}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main{display:grid;grid-template-columns:minmax(300px,400px) 1fr;gap:28px;max-width:1280px;margin:0 auto;padding:28px}
+@media(max-width:860px){main{grid-template-columns:1fr}}
+h1{font-size:26px;margin:0 0 2px}p.sub{margin:0 0 20px;color:var(--dim)}h2{font-size:16px;margin:22px 0 8px}
+label{display:block;margin:10px 0 4px;color:var(--dim);font-size:14px}
+input{width:100%;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:9px 10px;font:inherit}
+input:focus-visible,button:focus-visible{outline:2px solid var(--air);outline-offset:2px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+button{margin-top:20px;width:100%;padding:12px;border:0;border-radius:6px;background:var(--lava);color:#1b0d05;font:600 17px system-ui;cursor:pointer}
+button:disabled{opacity:.5}canvas{width:100%;display:block;border-radius:8px;background:#0f1b27}
+#out{min-width:0}.say{font-size:19px;margin:16px 0 4px}.warn{color:#ffd28a;margin:6px 0}.err{color:#ffb3a0;font-size:18px}
+table{border-collapse:collapse;width:100%;margin-top:14px}td{padding:8px 10px 8px 0;border-top:1px solid var(--line);vertical-align:top}td.n{white-space:nowrap;font-variant-numeric:tabular-nums}td.d{color:var(--dim)}
+</style>
+<main><form id="f"><h1>cratersong</h1><p class="sub">Give it what you know. It works out the rest.</p>
+<h2>The crater, if you have it</h2><label for="crater">Profile, map or 3D model (csv, xyz, asc, tif, stl, obj)</label><input type="file" id="crater">
+<label for="extend">Hidden shaft below the visible floor (m)</label><input id="extend" placeholder="0">
+<h2>The sound</h2><label for="rec">One recording, or two to compare (wav, txt)</label><input type="file" id="rec" multiple>
+<div class="two"><div><label for="fs">Samples per second (txt)</label><input id="fs"></div><div><label for="air_temp">Outside air (°C)</label><input id="air_temp" placeholder="15"></div>
+<div><label for="pitch">or a pitch (Hz)</label><input id="pitch"></div><div><label for="q">and ringing (Q)</label><input id="q"></div></div>
+<label for="others">and other notes heard (Hz)</label><input id="others">
+<h2>Anything else you've measured</h2><p class="sub" style="margin:0">A number, or a range like 80 120.</p>
+<div class="two"><div><label for="rim">Rim radius (m)</label><input id="rim"></div><div><label for="shaft">Shaft radius (m)</label><input id="shaft"></div>
+<div><label for="depth">Lava depth (m)</label><input id="depth"></div><div><label for="slope_depth">Slope meets shaft at (m)</label><input id="slope_depth"></div>
+<div><label for="gas_temp">Gas temperature (°C)</label><input id="gas_temp"></div><div><label for="source">Gas puff length (s)</label><input id="source"></div></div>
+<button id="go">Work it out</button></form>
+<section id="out" aria-live="polite"><canvas id="c" width="1600" height="1000"></canvas><div id="res"><p class="say">Add a crater, a sound or some numbers, then press the button.</p></div></section></main>
+<script>
+const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[m]));
+const b64=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok({name:f.name,data:r.result.split(',')[1]||''});r.onerror=()=>no(r.error);r.readAsDataURL(f)});
+function draw(r){const c=$('c'),x=c.getContext('2d'),W=c.width,H=c.height;x.clearRect(0,0,W,H);
+ const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#0f1b27');g.addColorStop(1,'#1a2a38');x.fillStyle=g;x.fillRect(0,0,W,H);
+ const P=r?r.profile:[[0,95],[25,55],[60,30],[140,30]],zmax=Math.max(P[P.length-1][0],r&&r.fits?Math.max(...r.fits.map(f=>Math.max(...f.ranges.map(q=>q[1])))):0),rm=Math.max(...P.map(p=>p[1]));
+ const top=H*.2,s=Math.min((H*.7)/zmax,(W*.6)/(2*rm)),cx=W*.42,X=v=>cx+v*s,Y=z=>top+z*s,R=z=>{for(let i=1;i<P.length;i++)if(z<=P[i][0]){const t=(z-P[i-1][0])/(P[i][0]-P[i-1][0]||1);return P[i-1][1]+t*(P[i][1]-P[i-1][1])}return P[P.length-1][1]};
+ x.fillStyle='#2c231e';x.fillRect(0,top,W,H-top);x.beginPath();x.moveTo(X(-P[0][1]),top-1);P.forEach(p=>x.lineTo(X(-p[1]),Y(p[0])));[...P].reverse().forEach(p=>x.lineTo(X(p[1]),Y(p[0])));x.lineTo(X(P[0][1]),top-1);x.closePath();x.fillStyle='#1a2a38';x.fill();x.strokeStyle='#8a7466';x.lineWidth=4;x.stroke();
+ const fl=r?r.floor:120;const lava=(z,col)=>{x.save();x.beginPath();P.forEach((p,i)=>i?x.lineTo(X(-p[1]),Y(p[0])):x.moveTo(X(-p[1]),Y(p[0])));[...P].reverse().forEach(p=>x.lineTo(X(p[1]),Y(p[0])));x.clip();x.fillStyle=col;x.fillRect(0,Y(z),W,H);x.restore()};
+ lava(fl,'#ff7a3c');x.font='30px system-ui';x.textBaseline='middle';
+ const lab=(z,t,col)=>{x.strokeStyle=col;x.lineWidth=3;x.beginPath();x.moveTo(X(R(z)),Y(z));x.lineTo(X(rm)+50,Y(z));x.stroke();x.fillStyle='#f6efe8';x.fillText(t,X(rm)+62,Y(z))};
+ if(r&&r.fits){r.fits.forEach((f,i)=>{f.ranges.forEach(q=>{x.fillStyle=i?'rgba(111,179,232,.45)':'rgba(255,122,60,.45)';const w=22;x.fillRect(X(-rm)-60-i*34,Y(q[0]),w,(q[1]-q[0])*s)});lab(f.best,(r.fits.length>1?(i?'after: ':'before: '):'lava at ')+Math.round(f.best)+' m',i?'#6fb3e8':'#ff7a3c')});}
+ else if(r)lab(fl,(r.mode==='guide'?'floor at ':'best guess ')+Math.round(fl)+' m','#ff7a3c');}
+draw(null);
+$('f').onsubmit=async e=>{e.preventDefault();const b=$('go');b.disabled=true;b.textContent='Working it out…';
+ try{const d={};for(const i of $('f').querySelectorAll('input:not([type=file])'))if(i.value.trim())d[i.id]=i.value;
+ if($('crater').files[0])d.crater=await b64($('crater').files[0]);d.recordings=await Promise.all([...$('rec').files].slice(0,2).map(b64));
+ const r=await(await fetch('/',{method:'POST',body:JSON.stringify(d)})).json();let h='';
+ if(r.error)h=`<p class="err">${esc(r.error)}</p>`;else{draw(r);
+ r.heard.forEach((k,i)=>h+=`<p class="say">Heard${r.heard.length>1?(i?' after':' before'):''}: ${k.pitch.toFixed(2)} Hz${k.q?`, Q ${k.q.toFixed(1)}`:''}</p>`);
+ r.text.forEach(t=>h+=`<p class="say">${esc(t[0].toUpperCase()+t.slice(1))}</p>`);
+ if(r.ranges)h+='<table>'+Object.entries(r.ranges).map(([k,v])=>{const n=k==='source'?2:0;return`<tr><td>${esc(v.label)}</td><td class="n">${v.low.toFixed(n)} to ${v.high.toFixed(n)}</td><td class="d">${v.learned===null?'you gave this':v.learned>.6?'the sound pins this down':v.learned>.25?'the sound narrows this':'the sound says little about this'}</td></tr>`}).join('')+'</table>';
+ if(r.trust)h+='<table><tr><td class="d">Lava depth</td><td class="d">Pitch</td><td class="d">Within 20%</td><td class="d">Range</td><td class="d">Trust it?</td></tr>'+r.trust.map(t=>`<tr><td class="n">${t.depth.toFixed(0)} m</td><td class="n">${t.pitch.toFixed(2)} Hz</td><td class="n">${(100*t.close).toFixed(0)}% of tries</td><td class="n">${t.width.toFixed(0)} m wide</td><td>${{yes:'Yes',roughly:'Roughly',no:'No'}[t.verdict]}</td></tr>`).join('')+'</table>';
+ [...new Set(r.warnings)].forEach(w=>h+=`<p class="warn">Careful: ${esc(w)}.</p>`);}
+ $('res').innerHTML=h;}catch(x){$('res').innerHTML='<p class="err">The app stopped answering. Is its window still open?</p>'}
+ b.disabled=false;b.textContent='Work it out'};
+</script></html>
