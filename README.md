@@ -139,4 +139,4 @@ The physics is established. The solver follows Pagneux, Amir and Kergomard (1996
 
 The crater profiles, 3D simulation outputs (made with infraFDTD, Kim and Lees 2011) and Villarrica recordings come from CRes release v1.0, MIT licence (`examples/CRES_LICENSE.txt`).
 
-**AI use:** the code, tests and this page were written with Claude, an AI model made by Anthropic, under Greg Ryan's direction.
+**AI use:** AI was used to debug areas of code, and to understand and model some of the physics at the early stage of this project. 
